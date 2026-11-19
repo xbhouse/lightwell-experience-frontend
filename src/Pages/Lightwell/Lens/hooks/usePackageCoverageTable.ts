@@ -5,6 +5,7 @@ import useDebounce from 'Hooks/useDebounce';
 import { usePaginationLocalStorage } from 'Hooks/tables/usePaginationLocalStorage';
 import { lightwellCoveragePkgsPerPageKey } from 'Pages/Lightwell/constants';
 import type { CoverageReportPackageFilters } from 'services/Lightwell/CoverageReportsApi';
+import { CVE_SEVERITIES } from '../utils/cveSeverity';
 import { EcosystemInfo } from '../utils/ecosystem';
 
 export const matchFilterOptions: DataViewFilterOption[] = [
@@ -17,6 +18,7 @@ const initialFilters: CoverageReportPackageFilters = {
   search: '',
   match_status: [],
   ecosystem: [],
+  cve_fixes: [],
 };
 
 export const usePackageCoverageTable = (ecosystems: EcosystemInfo[]) => {
@@ -38,11 +40,19 @@ export const usePackageCoverageTable = (ecosystems: EcosystemInfo[]) => {
 
   const debouncedFilters = useDebounce(
     filters,
-    !filters.search && !filters.match_status?.length && !filters.ecosystem?.length ? 0 : 500,
+    !filters.search &&
+      !filters.match_status?.length &&
+      !filters.ecosystem?.length &&
+      !filters.cve_fixes?.length
+      ? 0
+      : 500,
   );
 
   const isFiltered =
-    !!filters.search || !!filters.match_status?.length || !!filters.ecosystem?.length;
+    !!filters.search ||
+    !!filters.match_status?.length ||
+    !!filters.ecosystem?.length ||
+    !!filters.cve_fixes?.length;
 
   const [filtersActiveAttributeResetKey, setFiltersActiveAttributeResetKey] = useState(0);
 
@@ -65,6 +75,19 @@ export const usePackageCoverageTable = (ecosystems: EcosystemInfo[]) => {
     [ecosystems],
   );
 
+  const cveFixesFilterOptions: DataViewFilterOption[] = useMemo(
+    () => CVE_SEVERITIES.map((meta) => ({ label: meta.label, value: meta.key })),
+    [],
+  );
+
+  const setChartFilter = useCallback(
+    (patch: Partial<CoverageReportPackageFilters>) => {
+      onSetFilters(patch);
+      setPage(1);
+    },
+    [onSetFilters, setPage],
+  );
+
   return {
     filters,
     debouncedFilters,
@@ -74,5 +97,7 @@ export const usePackageCoverageTable = (ecosystems: EcosystemInfo[]) => {
     handleFilterChange,
     paginationProps,
     ecosystemFilterOptions,
+    cveFixesFilterOptions,
+    setChartFilter,
   };
 };

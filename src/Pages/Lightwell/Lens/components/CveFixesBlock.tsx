@@ -8,9 +8,11 @@ import { CVE_SEVERITIES, renderCveSeverityIcon } from '../utils/cveSeverity';
 
 type CveFixesBlockProps = {
   report: CompletedCoverageReport;
+  onFilter?: (severity: string) => void;
+  activeSeverity?: string;
 };
 
-const CveFixesBlock = ({ report }: CveFixesBlockProps) => (
+const CveFixesBlock = ({ report, onFilter, activeSeverity }: CveFixesBlockProps) => (
   <LwCard ouiaId='lightwell-cve-fixes-card'>
     <CardBody>
       <Flex gap={{ default: 'gapLg' }} justifyContent={{ default: 'justifyContentSpaceAround' }}>
@@ -25,6 +27,13 @@ const CveFixesBlock = ({ report }: CveFixesBlockProps) => (
               </>
             }
             style={{ '--lw-metrics-count-bar-color': meta.color } as CSSProperties}
+            onClick={onFilter ? () => onFilter(meta.key) : undefined}
+            isSelected={activeSeverity === meta.key}
+            tooltip={
+              onFilter
+                ? `Packages with at least one ${meta.label.toLowerCase()} CVE fixed. Click to filter the table below.`
+                : undefined
+            }
           />
         ))}
       </Flex>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useRemoteHook } from '@scalprum/react-core';
 import { useFlag } from '@unleash/proxy-client-react';
@@ -120,6 +120,57 @@ const CoverageReport = () => {
   const donutData = useMemo(() => (report ? getDonutData(report) : []), [report]);
   const stackModel = useMemo(() => (report ? getEcosystemChartModel(report) : null), [report]);
 
+  const handleSummaryChartClick = useCallback(
+    (status: 'exact' | 'partial' | 'none') => {
+      const isActive =
+        table.filters.match_status?.length === 1 && table.filters.match_status[0] === status;
+      table.setChartFilter({ match_status: isActive ? [] : [status] });
+    },
+    [table],
+  );
+
+  const handleMatchDonutChartClick = useCallback(
+    (datum: { x: string }) => {
+      const labelToStatus: Record<string, 'exact' | 'partial' | 'none'> = {
+        'Exact match': 'exact',
+        'Partial match': 'partial',
+        'No match': 'none',
+      };
+      const status = labelToStatus[datum.x];
+      if (!status) return;
+      const isActive =
+        table.filters.match_status?.length === 1 && table.filters.match_status[0] === status;
+      table.setChartFilter({ match_status: isActive ? [] : [status] });
+    },
+    [table],
+  );
+
+  const handleEcosystemBarChartClick = useCallback(
+    (datum: { x: string }, seriesId: string) => {
+      const ecosystem = datum.x;
+      const matchStatus = seriesId;
+      const isActive =
+        table.filters.ecosystem?.length === 1 &&
+        table.filters.ecosystem[0] === ecosystem &&
+        table.filters.match_status?.length === 1 &&
+        table.filters.match_status[0] === matchStatus;
+      table.setChartFilter({
+        ecosystem: isActive ? [] : [ecosystem],
+        match_status: isActive ? [] : [matchStatus],
+      });
+    },
+    [table],
+  );
+
+  const handleFixedCVEsChartClick = useCallback(
+    (severity: string) => {
+      const isActive =
+        table.filters.cve_fixes?.length === 1 && table.filters.cve_fixes[0] === severity;
+      table.setChartFilter({ cve_fixes: isActive ? [] : [severity] });
+    },
+    [table],
+  );
+
   const matchCountItems = useMemo(() => {
     if (!report) return [];
     return [
@@ -127,25 +178,31 @@ const CoverageReport = () => {
         key='exact'
         value={report.exact_matches}
         label='Exact match'
-        tooltip='Package name and version found in the catalog.'
+        tooltip='Package name and version found in the catalog. Click to filter the table below.'
         color='exact'
+        onClick={() => handleSummaryChartClick('exact')}
+        isSelected={table.filters.match_status?.includes('exact')}
       />,
       <LwMetricsCount
         key='partial'
         value={report.partial_matches}
         label='Partial match'
-        tooltip="Package name found in the catalog, but not the specific version you're running."
+        tooltip="Package name found in the catalog, but not the specific version you're running. Click to filter the table below."
         color='partial'
+        onClick={() => handleSummaryChartClick('partial')}
+        isSelected={table.filters.match_status?.includes('partial')}
       />,
       <LwMetricsCount
         key='none'
         value={report.unmatched}
         label='No match'
-        tooltip='Package not found in the catalog or belongs to an unsupported ecosystem. No match packages are automatically logged for future consideration.'
+        tooltip='Package not found in the catalog or belongs to an unsupported ecosystem. No match packages are automatically logged for future consideration. Click to filter the table below.'
         color='none'
+        onClick={() => handleSummaryChartClick('none')}
+        isSelected={table.filters.match_status?.includes('none')}
       />,
     ];
-  }, [report]);
+  }, [report, handleSummaryChartClick, table.filters.match_status]);
 
   const stackSeries: LwMetricsStackSeries[] = useMemo(() => {
     if (!stackModel) return [];
@@ -317,6 +374,7 @@ const CoverageReport = () => {
               ariaDesc='Match summary donut chart'
               getLabel={getDonutLabel}
               containerRef={donutContainerRef}
+              onSliceClick={handleMatchDonutChartClick}
             />
           </PageChromeSlot>
           <PageChromeSlot style={{ flex: 1, alignItems: 'start' }}>
@@ -342,7 +400,11 @@ const CoverageReport = () => {
               {hasCveData ? (
                 <Flex direction={{ default: 'column' }} gap={{ default: 'gapMd' }}>
                   <LwTitle headingLevel='h4'>Fixed CVEs</LwTitle>
-                  <CveFixesBlock report={report} />
+                  <CveFixesBlock
+                    report={report}
+                    onFilter={handleFixedCVEsChartClick}
+                    activeSeverity={table.filters.cve_fixes?.[0]}
+                  />
                 </Flex>
               ) : null}
             </Flex>
@@ -356,7 +418,7 @@ const CoverageReport = () => {
             </LwTitle>
             <Content component='p'>
               <strong>{inCatalog}</strong> of <strong>{report.total}</strong> packages found in the
-              Lightwell Network catalog.
+              Lightwell Network catalog. Select a bar to filter the table below.
             </Content>
           </PageChromeSlot>
         </PageChromeSlots>
@@ -369,6 +431,7 @@ const CoverageReport = () => {
               height={getEcosystemBarChartHeight(report.ecosystem_coverage_summary.length)}
               containerRef={stackContainerRef}
               a11yTable={stackA11yTable}
+              onBarClick={handleEcosystemBarChartClick}
             />
           </PageChromeSlot>
         </PageChromeSlots>

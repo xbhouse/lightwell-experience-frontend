@@ -137,6 +137,7 @@ export type LwMetricsStackChartProps = {
   a11yTable?: LwMetricsStackA11yTable;
   padding?: { bottom?: number; left?: number; right?: number; top?: number };
   className?: string;
+  onBarClick?: (datum: LwMetricsStackBarDatum, seriesId: string) => void;
 };
 
 /**
@@ -154,6 +155,7 @@ export function LwMetricsStackChart({
   a11yTable,
   padding = DEFAULT_PADDING,
   className,
+  onBarClick,
 }: LwMetricsStackChartProps) {
   const plot = (
     <div
@@ -182,8 +184,37 @@ export function LwMetricsStackChart({
             <ChartBar
               key={layer.id}
               data={layer.data}
-              style={BAR_STYLE}
+              style={
+                onBarClick
+                  ? {
+                      data: {
+                        fill: ({ datum }) => (datum as LwMetricsStackBarDatum).fill,
+                        cursor: 'pointer',
+                      },
+                    }
+                  : BAR_STYLE
+              }
               {...(allowTooltip && hasBarData(layer.data) ? getBarTooltipProps(layer.label) : {})}
+              events={
+                onBarClick
+                  ? [
+                      {
+                        target: 'data',
+                        eventHandlers: {
+                          onClick: () => [
+                            {
+                              target: 'data',
+                              mutation: (props: { datum: LwMetricsStackBarDatum }) => {
+                                onBarClick(props.datum, layer.id);
+                                return null;
+                              },
+                            },
+                          ],
+                        },
+                      },
+                    ]
+                  : undefined
+              }
             />
           ))}
         </ChartStack>

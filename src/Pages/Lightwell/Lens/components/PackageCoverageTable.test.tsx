@@ -158,7 +158,7 @@ describe('PackageCoverageTable', () => {
     expect(screen.getByText('Unable to load packages')).toBeInTheDocument();
   });
 
-  it('renders filter controls for search, match, and ecosystem', async () => {
+  it('renders filter controls for search, match, ecosystem, and CVE fixes', async () => {
     const user = userEvent.setup();
     renderTable();
 
@@ -171,5 +171,6 @@ describe('PackageCoverageTable', () => {
     expect(within(menu).getByRole('menuitem', { name: 'Package' })).toBeInTheDocument();
     expect(within(menu).getByRole('menuitem', { name: 'Match' })).toBeInTheDocument();
     expect(within(menu).getByRole('menuitem', { name: 'Ecosystem' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'CVE fixes' })).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import { Content, Title } from '@patternfly/react-core';
 import { OutlinedQuestionCircleIcon } from '@patternfly/react-icons';
-import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, HTMLAttributes, ReactNode } from 'react';
 
 import { getLwMetricsCountDefaults, mergeClassNames } from 'kit/components/components.config';
 import { LwSkeleton, LwTooltip } from 'kit/components/primitives';
@@ -35,11 +35,13 @@ type LwMetricsCountOwnedProps = LwMetricsCountContentProps & {
   tooltip?: ReactNode;
   /** Stack orientation. Default `column`. */
   direction?: 'column' | 'row';
+  onClick?: () => void;
+  isSelected?: boolean;
 };
 
 /** Owned slots + div host passthrough. */
 export type LwMetricsCountProps = LwMetricsCountOwnedProps &
-  Omit<HTMLAttributes<HTMLDivElement>, 'children'>;
+  Omit<HTMLAttributes<HTMLDivElement | HTMLButtonElement>, 'children'>;
 
 /**
  * Kit **assembly** — one metric count cell.
@@ -56,6 +58,8 @@ export function LwMetricsCount({
   loadingScreenReaderText,
   className,
   style,
+  onClick,
+  isSelected,
   ...rest
 }: LwMetricsCountProps) {
   const defaults = getLwMetricsCountDefaults();
@@ -64,21 +68,8 @@ export function LwMetricsCount({
   const colorKey = color ?? defaults.color;
   const colorToken = colorKey != null ? lightwellConfig.colors.stepIcon[colorKey] : undefined;
 
-  return (
-    <div
-      {...rest}
-      className={mergeClassNames(
-        'lw-c-metrics-count',
-        isColumn ? 'lw-m-column' : 'lw-m-row',
-        colorToken != null && !isLoading ? 'lw-m-has-bar' : undefined,
-        className,
-      )}
-      style={
-        colorToken != null
-          ? ({ '--lw-metrics-count-bar-color': colorToken, ...style } as CSSProperties)
-          : style
-      }
-    >
+  const content = (
+    <>
       {isLoading ? (
         <LwSkeleton fontSize='3xl' width='4ch' screenreaderText={loadingScreenReaderText} />
       ) : (
@@ -103,6 +94,41 @@ export function LwMetricsCount({
           )}
         </Content>
       )}
+    </>
+  );
+
+  const hostClass = mergeClassNames(
+    'lw-c-metrics-count',
+    isColumn ? 'lw-m-column' : 'lw-m-row',
+    colorToken != null && !isLoading ? 'lw-m-has-bar' : undefined,
+    onClick ? 'lw-m-clickable' : undefined,
+    isSelected ? 'lw-m-selected' : undefined,
+    className,
+  );
+
+  const hostStyle =
+    colorToken != null
+      ? ({ '--lw-metrics-count-bar-color': colorToken, ...style } as CSSProperties)
+      : style;
+
+  if (onClick) {
+    return (
+      <button
+        type='button'
+        className={hostClass}
+        style={hostStyle}
+        onClick={onClick}
+        aria-pressed={isSelected}
+        {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <div {...rest} className={hostClass} style={hostStyle}>
+      {content}
     </div>
   );
 }

@@ -78,6 +78,7 @@ export type LwMetricsDonutChartProps = {
   containerRef?: Ref<HTMLDivElement>;
   padding?: { bottom?: number; left?: number; right?: number; top?: number };
   className?: string;
+  onSliceClick?: (datum: LwMetricsDonutDatum) => void;
 };
 
 const formatDefaultLegendLabel = ({ datum }: { datum: LwMetricsDonutDatum }): string =>
@@ -104,6 +105,7 @@ export function LwMetricsDonutChart({
   containerRef,
   padding = DEFAULT_PADDING,
   className,
+  onSliceClick,
 }: LwMetricsDonutChartProps) {
   const chart = (
     <ChartDonut
@@ -130,6 +132,27 @@ export function LwMetricsDonutChart({
       height={height}
       padding={padding}
       innerRadius={getInnerRadius(width, height, padding)}
+      events={
+        onSliceClick
+          ? [
+              {
+                target: 'data',
+                eventHandlers: {
+                  onClick: () => [
+                    {
+                      target: 'data',
+                      mutation: (props: { datum: LwMetricsDonutDatum }) => {
+                        onSliceClick(props.datum);
+                        return null;
+                      },
+                    },
+                  ],
+                },
+              },
+            ]
+          : undefined
+      }
+      style={onSliceClick ? { data: { cursor: 'pointer' } } : undefined}
     />
   );
 

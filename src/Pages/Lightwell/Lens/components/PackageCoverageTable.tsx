@@ -129,6 +129,7 @@ const PackageCoverageTable = ({
     handleFilterChange,
     paginationProps,
     ecosystemFilterOptions,
+    cveFixesFilterOptions,
   } = table;
 
   const { page, perPage } = paginationProps;
@@ -277,6 +278,15 @@ const PackageCoverageTable = ({
               placeholder='Filter by ecosystem'
               options={ecosystemFilterOptions}
             />
+            {showCveColumns && (
+              <DataViewCheckboxFilter
+                filterId='cve_fixes'
+                ouiaId='lightwell-package-coverage-filter-cve-fixes'
+                title='CVE fixes'
+                placeholder='Filter by CVE fixes'
+                options={cveFixesFilterOptions}
+              />
+            )}
           </DataViewFilters>
         }
       >
