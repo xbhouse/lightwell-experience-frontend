@@ -3,21 +3,25 @@ import { useCoverageReportQuery } from 'services/Lightwell/CoverageReportsQuerie
 import type { CompletedCoverageReport } from 'services/Lightwell/CoverageReportsApi';
 import { useLightwellNavigateTo } from 'Hooks/Lightwell/navigation/useLightwellNavigateTo';
 import { LIGHTWELL_LENS_USE_MOCK } from 'Pages/Lightwell/constants';
-import { MOCK_REPORT_VIEW } from '../../mockCoverageAnalysis';
+import { MOCK_REPORT_VIEW } from '../../mockCoverageReports';
 
 export const useCoverageReport = (reportUUID: string | undefined) => {
-  if (LIGHTWELL_LENS_USE_MOCK) return MOCK_REPORT_VIEW;
-
   const { navigateToLens } = useLightwellNavigateTo();
   const location = useLocation();
-  const filename = (location.state as { filename?: string } | null)?.filename;
+  const { data, isLoading, isError, error } = useCoverageReportQuery(
+    reportUUID ?? '',
+    false,
+    !LIGHTWELL_LENS_USE_MOCK,
+  );
 
-  const { data, isLoading, isError, error } = useCoverageReportQuery(reportUUID ?? '', false);
+  if (LIGHTWELL_LENS_USE_MOCK) {
+    return { ...MOCK_REPORT_VIEW, startOver: navigateToLens };
+  }
+
+  const filename = (location.state as { filename?: string } | null)?.filename;
 
   const report: CompletedCoverageReport | undefined =
     data && data.status === 'completed' ? data : undefined;
-
-  const startOver = () => navigateToLens();
 
   return {
     filename,
@@ -25,6 +29,6 @@ export const useCoverageReport = (reportUUID: string | undefined) => {
     isLoading,
     isError,
     error,
-    startOver,
+    startOver: navigateToLens,
   };
 };

@@ -8,6 +8,11 @@ import { apiError, taskError } from './utils/errors';
 
 jest.mock('./hooks/useManifestUpload');
 
+jest.mock('./components/TrackedUploadsTable', () => ({
+  __esModule: true,
+  default: () => <div aria-label='tracked-uploads-table-stub' />,
+}));
+
 jest.mock('@scalprum/react-core', () => ({
   useRemoteHook: jest.fn(),
 }));
@@ -18,6 +23,13 @@ jest.mock('@unleash/proxy-client-react', () => ({
 
 jest.mock('Hooks/Lightwell/navigation/useLightwellRootPath', () => ({
   useLightwellRootPath: jest.fn(() => '/lightwell'),
+}));
+
+let mockFeatures: Record<string, { enabled: boolean; accessible: boolean }> = {
+  lightwelllenscoveragetracking: { enabled: true, accessible: true },
+};
+jest.mock('middleware/AppContext', () => ({
+  useAppContext: () => ({ features: mockFeatures }),
 }));
 
 const defaultUploadProps: ManifestUploadCardProps = {
@@ -39,6 +51,8 @@ const renderManifestUpload = () =>
 
 describe('ManifestUpload', () => {
   beforeEach(() => {
+    // Reset mutated flag mock so tests don't depend on execution order.
+    mockFeatures = { lightwelllenscoveragetracking: { enabled: true, accessible: true } };
     (useManifestUpload as jest.Mock).mockReturnValue({
       uploadProps: defaultUploadProps,
     });
@@ -154,5 +168,31 @@ describe('ManifestUpload', () => {
         /File size limit: Up to 10MB for POM files. Up to 15MB for all other supported formats./,
       ),
     ).toBeInTheDocument();
+  });
+
+  describe('Tracked uploads section', () => {
+    it('renders below the upload hero when the feature flag is on', () => {
+      mockFeatures = { lightwelllenscoveragetracking: { enabled: true, accessible: true } };
+
+      renderManifestUpload();
+
+      expect(screen.getByLabelText('tracked-uploads-table-stub')).toBeInTheDocument();
+    });
+
+    it('is hidden when the feature flag is off', () => {
+      mockFeatures = { lightwelllenscoveragetracking: { enabled: false, accessible: false } };
+
+      renderManifestUpload();
+
+      expect(screen.queryByLabelText('tracked-uploads-table-stub')).not.toBeInTheDocument();
+    });
+
+    it('is hidden when enabled but not accessible', () => {
+      mockFeatures = { lightwelllenscoveragetracking: { enabled: true, accessible: false } };
+
+      renderManifestUpload();
+
+      expect(screen.queryByLabelText('tracked-uploads-table-stub')).not.toBeInTheDocument();
+    });
   });
 });

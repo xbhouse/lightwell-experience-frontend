@@ -56,6 +56,8 @@ type CoverageReportBase = {
   created_at: string;
   input_format?: string;
   analysis_task_uuid?: string;
+  // Uploaded manifest filename; absent on reports created before the backend persisted it.
+  filename?: string;
 };
 
 type PendingCoverageReport = CoverageReportBase & {
@@ -83,6 +85,12 @@ type FailedCoverageReport = CoverageReportBase & {
 export type CoverageReportResponse =
   PendingCoverageReport | CompletedCoverageReport | FailedCoverageReport;
 
+export type CoverageReportsListResponse = {
+  data: CoverageReportResponse[];
+  links: Links;
+  meta: Meta;
+};
+
 export const createCoverageReport = async (
   file: File,
   catalog_source?: string,
@@ -103,6 +111,19 @@ export const createCoverageReport = async (
 export const getCoverageReport = async (uuid: string): Promise<CoverageReportResponse> => {
   const { data } = await axios.get<CoverageReportResponse>(
     `/api/content-sources/v1/coverage_reports/${encodeURIComponent(uuid)}`,
+  );
+  return data;
+};
+
+export const getCoverageReports = async (
+  page: number,
+  limit: number,
+): Promise<CoverageReportsListResponse> => {
+  const { data } = await axios.get<CoverageReportsListResponse>(
+    `/api/content-sources/v1/coverage_reports/?${objectToUrlParams({
+      offset: ((page - 1) * limit).toString(),
+      limit: limit.toString(),
+    })}`,
   );
   return data;
 };

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
+  COVERAGE_REPORTS_KEY,
   useCreateCoverageReportMutation,
   useCoverageReportQuery,
 } from 'services/Lightwell/CoverageReportsQueries';
 import { validateManifestFile, getMaxFileSizeMB, toBytes } from '../utils/validateManifestFile';
 import { LIGHTWELL_LENS_CATALOG_SOURCE, LIGHTWELL_LENS_USE_MOCK } from 'Pages/Lightwell/constants';
-import { MOCK_UPLOAD } from '../../mockCoverageAnalysis';
+import { MOCK_UPLOAD } from '../../mockCoverageReports';
 import type { ManifestUploadCardProps } from '../components/ManifestUploadCard';
 import { apiError, taskError, timeoutError, type ProcessError } from '../utils/errors';
 import { useLightwellNavigateTo } from 'Hooks/Lightwell/navigation/useLightwellNavigateTo';
@@ -27,6 +29,7 @@ export const useManifestUpload = () => {
   const { navigateToLensReport } = useLightwellNavigateTo();
 
   const createReport = useCreateCoverageReportMutation();
+  const queryClient = useQueryClient();
 
   const shouldPoll = step === 'analyzing' && !!reportUUID;
   const isPolling = shouldPoll && pollCount <= POLLING_RETRY_LIMIT;
@@ -38,11 +41,13 @@ export const useManifestUpload = () => {
     setPollCount((count) => count + 1);
 
     if (report.status === 'completed') {
+      queryClient.invalidateQueries({ queryKey: [COVERAGE_REPORTS_KEY] });
       setStep('complete');
       return;
     }
 
     if (report.status === 'failed') {
+      queryClient.invalidateQueries({ queryKey: [COVERAGE_REPORTS_KEY] });
       setProcessError(taskError(report.analysis_task_error));
       setStep('error');
     }
